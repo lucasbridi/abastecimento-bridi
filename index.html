@@ -298,9 +298,22 @@ input.codigo { letter-spacing: .4em; text-align: center; font-size: 26px; height
 <script>
 (() => {
   "use strict";
-  // Função no Supabase (projeto da frota). Para testar com outra API, abra com ?api=...
+  // Função no Supabase (projeto da frota).
   const API_PADRAO = "https://zjodewyhotujohbtccal.supabase.co/functions/v1/abastecimento";
-  const API = new URLSearchParams(location.search).get("api") || API_PADRAO;
+  // ?api= só vale em teste local: página E API em localhost/127.0.0.1. Fora disso, um link forjado
+  // levaria o código de acesso para outro servidor.
+  function escolherApi(pagina, padrao) {
+    const locais = ["localhost", "127.0.0.1"];
+    const pedida = new URLSearchParams(pagina.search).get("api");
+    if (!pedida || !locais.includes(pagina.hostname)) return padrao;
+    try {
+      const u = new URL(pedida);
+      return ["http:", "https:"].includes(u.protocol) && locais.includes(u.hostname) ? u.href : padrao;
+    } catch {
+      return padrao;
+    }
+  }
+  const API = escolherApi(location, API_PADRAO);
   const CHAVE = "bridi-abastecimento-codigo";
   const CHAVE_LOCAL = "bridi-abastecimento-patio";
   const LOCAIS = { vila_velha: "Vila Velha", guarapari: "BM Guarapari" };
@@ -711,7 +724,8 @@ input.codigo { letter-spacing: .4em; text-align: center; font-size: 26px; height
 
   /* ---------- início ---------- */
   const salvo = guardado.ler();
-  if (salvo) { $("lembrar").checked = true; entrar(salvo, true); } else mostrar("entrar");
+  // código salvo nunca vai sozinho para uma API vinda da barra de endereço
+  if (salvo && API === API_PADRAO) { $("lembrar").checked = true; entrar(salvo, true); } else mostrar("entrar");
 })();
 </script>
 </body>

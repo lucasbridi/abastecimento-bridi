@@ -191,7 +191,20 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; }
 <script>
 (() => {
   const API_PADRAO = "https://zjodewyhotujohbtccal.supabase.co/functions/v1/abastecimento";
-  const API = new URLSearchParams(location.search).get("api") || API_PADRAO;
+  // ?api= só vale em teste local: página E API em localhost/127.0.0.1. Fora disso, um link forjado
+  // levaria o código de acesso para outro servidor.
+  function escolherApi(pagina, padrao) {
+    const locais = ["localhost", "127.0.0.1"];
+    const pedida = new URLSearchParams(pagina.search).get("api");
+    if (!pedida || !locais.includes(pagina.hostname)) return padrao;
+    try {
+      const u = new URL(pedida);
+      return ["http:", "https:"].includes(u.protocol) && locais.includes(u.hostname) ? u.href : padrao;
+    } catch {
+      return padrao;
+    }
+  }
+  const API = escolherApi(location, API_PADRAO);
   const CHAVE = "bridi-painel-codigo";
   const TZ = "America/Sao_Paulo";
   const LIMITE_VEL = 90;
@@ -667,7 +680,8 @@ button.primary:disabled { opacity: .45; cursor: not-allowed; }
 
   // ---------- início ----------
   const salvo = guardar.ler();
-  if (salvo) { est.codigo = salvo; carregar(); }
+  // código salvo nunca vai sozinho para uma API vinda da barra de endereço
+  if (salvo && API === API_PADRAO) { est.codigo = salvo; carregar(); }
 })();
 </script>
 </body>
